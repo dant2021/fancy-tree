@@ -137,3 +137,22 @@ A: `tree` shows files, we show what's *inside* the files.
 Built by [@AntoineDescamps](https://github.com/dant2021) and [@IshanTiwari](https://github.com/IshanTiwari0112)
 
 Powered by [tree-sitter](https://tree-sitter.github.io/) and [tree-sitter-language-pack](https://github.com/Goldziher/tree-sitter-language-pack)
+
+### Inspect JS and TS operations
+
+Run `python -m fancy_tree.facts` with newline-delimited JSON on stdin.
+Each input has a path (for grammar selection) and source text. For example,
+
+    {"path":"job.ts","source":"const run = () => repo.save(row.id)"}
+
+Each output line has `version: 1`, the path, a status and a list of facts.
+Statuses are `success`, `recovered` (possibly incomplete), `unsupported` and
+`parser_unavailable`. Invalid input or an unexpected extraction failure stops
+the stream. The ordinary tree view and its output limits do not apply.
+
+Facts describe direct calls, member reads, simple member writes and compound
+updates (`readwrite`). The target is the spelling at the call or access site,
+with one-based line and zero-based, end-exclusive UTF-8 byte offsets.
+Scope lists the enclosing classes and functions, including anonymous callbacks.
+The stream describes syntax. It does not resolve imports, indirect writes,
+destructuring, or runtime dispatch.
