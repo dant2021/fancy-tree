@@ -13,7 +13,7 @@ python:
   tree_sitter_package: "tree-sitter-python"
   
 typescript:
-  extensions: [".ts", ".tsx"]
+  extensions: [".ts", ".tsx", ".mts", ".cts"]
   parser_by_extension:
     .tsx: tsx
   function_nodes: ["function_declaration", "method_definition", "method_signature", "abstract_method_signature", "arrow_function"]
@@ -41,7 +41,7 @@ java:
   tree_sitter_package: "tree-sitter-java"
 
 javascript:
-  extensions: [".js", ".jsx"]
+  extensions: [".js", ".jsx", ".mjs", ".cjs"]
   function_nodes: ["function_declaration", "method_definition", "arrow_function"]
   class_nodes: ["class_declaration"]
   name_nodes: ["identifier"]

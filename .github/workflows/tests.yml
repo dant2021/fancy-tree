@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # setup-python provides Python 3.9 for 24.04, while 26.04 lacks that build.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
