@@ -198,15 +198,11 @@ def create_symbol_index(repo_summary: RepoSummary) -> Dict[str, List[Dict[str, A
             # Recursively collect child symbols
             collect_symbols(symbol.children, file_path)
     
-    flat_files = create_flat_file_list(repo_summary)
-    for file_info in flat_files:
-        file_symbols = [Symbol(
-            name=s["name"], 
-            type=SymbolType(s["type"]), 
-            line=s["line"],
-            signature=s.get("signature"),
-            language=s.get("language")
-        ) for s in file_info["symbols"]]
-        collect_symbols(file_symbols, file_info["path"])
-    
+    def visit(directory: DirectoryInfo) -> None:
+        for file in directory.files:
+            collect_symbols(file.symbols, file.path)
+        for child in directory.subdirs:
+            visit(child)
+
+    visit(repo_summary.structure)
     return index

@@ -82,7 +82,9 @@ the latest dependencies.
 
 *Want better support for your language? Contribute an extractor!*
 
-TypeScript files use the TypeScript grammar for `.ts` and the TSX grammar for
+The parser integration uses the pre-1.0 language pack with bundled grammars and get_parser.
+JavaScript modules include `.mjs` and `.cjs`.
+TypeScript files use the TypeScript grammar for `.ts`, `.mts`, `.cts` and the TSX grammar for
 `.tsx`; both are displayed as `typescript`. Extraction includes named functions,
 classes, methods, interfaces, and arrows assigned to variables, static object
 properties, or class fields. Anonymous callbacks and computed property arrows
