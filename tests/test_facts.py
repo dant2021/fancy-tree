@@ -47,4 +47,36 @@ def test_stream_separates_parse_failures_from_empty_files():
     assert [r["path"] for r in records] == [p for p, _ in inputs]
     assert [r["status"] for r in records] == ["success", "recovered", "success", "unsupported"]
     assert records[0]["facts"][0]["target"] == "row.title"
-    assert records[0]["version"] == 1
+    assert records[0]["version"] == 2
+
+
+def test_branch_direction_and_short_circuit_guards_follow_operations():
+    src = """if (ok()) { ready && start(); } else { blocked ? fail() : retry(); }
+             empty || fallback(); missing ?? load(); done();"""
+    calls = inspect_source("a.ts", src)["facts"]
+    def guards(f):
+        return [(g["target"], g["branch"]) for g in f["guards"]]
+    assert [(f["target"], guards(f)) for f in calls if f["kind"] == "call"] == [
+        ("ok", []),
+        ("start", [("(ok())", "truthy"), ("ready", "truthy")]),
+        ("fail", [("(ok())", "falsy"), ("blocked", "truthy")]),
+        ("retry", [("(ok())", "falsy"), ("blocked", "falsy")]),
+        ("fallback", [("empty", "falsy")]),
+        ("load", [("missing", "nullish")]),
+        ("done", []),
+    ]
+
+
+def test_conditions_include_return_only_decisions_and_do_not_leak_into_callbacks():
+    src = """function run() {
+        if (actor.role === "guest") return false;
+        if (ready) subscribe(() => { state.ok = true; });
+    }"""
+    facts = inspect_source("a.ts", src)["facts"]
+    assert [f["target"] for f in facts if f["kind"] == "condition"] == [
+        '(actor.role === "guest")', '(ready)'
+    ]
+    subscribe = next(f for f in facts if f["target"] == "subscribe")
+    assert subscribe["guards"][0]["line"] == 3
+    assert facts[-1]["target"] == "state.ok"
+    assert facts[-1]["guards"] == []

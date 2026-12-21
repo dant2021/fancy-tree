@@ -33,33 +33,62 @@ def _operations(root, source, extractor):
     def text(node):
         return source[node.start_byte:node.end_byte].decode("utf-8")
 
-    def visit(node, scope):
+    def location(target):
+        return {
+            "target": text(target), "line": node_start_line(target),
+            "start": target.start_byte, "end": target.end_byte,
+        }
+
+    def branches(node):
+        if node.type in ("if_statement", "ternary_expression"):
+            return node.child_by_field_name("condition"), {
+                "consequence": "truthy", "alternative": "falsy",
+            }
+        if node.type == "binary_expression":
+            operator = node.child_by_field_name("operator")
+            branch = {"&&": "truthy", "||": "falsy", "??": "nullish"}.get(
+                text(operator) if operator else ""
+            )
+            if branch:
+                return node.child_by_field_name("left"), {"right": branch}
+        return None, {}
+
+    def visit(node, scope, guards):
         if node.type in FUNCTIONS or node.type in ("class_declaration", "class"):
             name = extractor.get_symbol_name(node, source)
             scope = [*scope, name or "<anonymous>"]
 
+        # Registering a callback conditionally does not guard its later execution.
+        if node.type in FUNCTIONS:
+            guards = []
+
+        condition, paths = branches(node)
         kind, target = None, node
-        if node.type == "call_expression":
+        if condition is not None:
+            kind, target = "condition", condition
+        elif node.type == "call_expression":
             kind, target = "call", node.child_by_field_name("function")
         elif node.type in MEMBERS:
             kind = _access(node)
 
         if kind and target is not None:
-            yield {
-                "kind": kind, "target": text(target), "scope": scope,
-                "line": node_start_line(target),
-                "start": target.start_byte, "end": target.end_byte,
-            }
+            yield {"kind": kind, "scope": scope, "guards": guards, **location(target)}
 
         for child in node.named_children:
-            yield from visit(child, scope)
+            nested = guards
+            if condition is not None:
+                for field, branch in paths.items():
+                    if node.child_by_field_name(field) == child:
+                        nested = [*guards, {**location(condition), "branch": branch}]
+                        break
+            yield from visit(child, scope, nested)
 
-    return list(visit(root, []))
+    return list(visit(root, [], []))
 
 
 def inspect_source(path: str, source: str) -> dict:
     """Inspect an in-memory revision, without opening the supplied path."""
-    result = {"version": 1, "path": path, "status": "unsupported", "facts": []}
+    result = {"version": 2, "path": path, "status": "unsupported", "facts": []}
     filename = Path(path)
     language = detect_language(filename)
     if language not in ("javascript", "typescript"):

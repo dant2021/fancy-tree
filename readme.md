@@ -145,7 +145,7 @@ Each input has a path (for grammar selection) and source text. For example,
 
     {"path":"job.ts","source":"const run = () => repo.save(row.id)"}
 
-Each output line has `version: 1`, the path, a status and a list of facts.
+Each output line has `version: 2`, the path, a status and a list of facts.
 Statuses are `success`, `recovered` (possibly incomplete), `unsupported` and
 `parser_unavailable`. Invalid input or an unexpected extraction failure stops
 the stream. The ordinary tree view and its output limits do not apply.
@@ -156,3 +156,10 @@ with one-based line and zero-based, end-exclusive UTF-8 byte offsets.
 Scope lists the enclosing classes and functions, including anonymous callbacks.
 The stream describes syntax. It does not resolve imports, indirect writes,
 destructuring, or runtime dispatch.
+
+Version 2 adds `condition` facts and an outermost-first `guards` array
+to every operation. Each guard gives the source location of the condition
+and the branch required to reach that operation (`truthy`, `falsy`, or
+`nullish`). This covers if/else, ternaries, and the right operand of
+&&, || and ??. Guards reset inside functions. Early returns and loop
+conditions require separate control-flow analysis.
